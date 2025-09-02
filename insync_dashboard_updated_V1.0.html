@@ -1,0 +1,1053 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>InSync Dashboard</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Amazon Ember', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: #f8f9fa;
+            min-height: 100vh;
+            font-size: 14px;
+            min-width: 800px;
+            max-width: 1600px;
+            margin: 0 auto;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #ff9900 0%, #ff6600 100%);
+            color: white;
+            padding: 12px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            min-height: 56px;
+            max-height: 80px;
+        }
+
+        .header h1 {
+            font-size: 1.5rem;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .amazon-logo {
+            width: 24px;
+            height: 24px;
+            background: white;
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            color: #ff9900;
+            font-size: 12px;
+        }
+
+        .header-info {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            font-size: 0.875rem;
+        }
+
+        .dashboard-content {
+            padding: 16px;
+            height: calc(100vh - 80px);
+            overflow: hidden;
+            min-width: 800px;
+            max-width: 1600px;
+            margin: 0 auto;
+        }
+
+        .filter-section {
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .filter-left {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .filter-tabs {
+            display: flex;
+            gap: 4px;
+        }
+
+        .filter-tab {
+            padding: 6px 12px;
+            border: none;
+            border-radius: 4px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-size: 0.75rem;
+        }
+
+        .filter-tab.active {
+            background: #ff9900;
+            color: white;
+        }
+
+        .filter-tab:not(.active) {
+            background: white;
+            color: #666;
+            border: 1px solid #ddd;
+        }
+
+        .associates-grid {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            grid-template-rows: repeat(2, 1fr);
+            gap: 12px;
+            height: calc(100vh - 140px);
+            min-height: 400px;
+            max-height: 800px;
+        }
+
+        .associate-card {
+            background: white;
+            border-radius: 8px;
+            padding: 12px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+            transition: all 0.2s ease;
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            min-height: 180px;
+            max-height: 350px;
+            min-width: 140px;
+            max-width: 280px;
+        }
+
+        .associate-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+
+        .associate-card.needs-attention {
+            border-left: 4px solid #dc3545;
+        }
+
+        .associate-card.at-risk {
+            border-left: 4px solid #28a745;
+        }
+
+        .associate-card.on-track {
+            border-left: 4px solid #28a745;
+        }
+
+        .associate-card.help-requested {
+            border-left: 4px solid #dc3545;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
+            50% { box-shadow: 0 4px 16px rgba(220, 53, 69, 0.3); }
+        }
+
+        .associate-header {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 8px;
+        }
+
+        .avatar {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            position: relative;
+            overflow: hidden;
+            flex-shrink: 0;
+        }
+
+        .avatar img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .avatar-placeholder {
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #ff9900, #ff6600);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+            font-size: 12px;
+        }
+
+        .status-dot {
+            position: absolute;
+            bottom: -2px;
+            right: -2px;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            border: 2px solid white;
+        }
+
+        .status-online { background: #28a745; }
+        .status-warning { background: #ffc107; }
+        .status-offline { background: #dc3545; }
+
+        .associate-info {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .associate-name {
+            font-size: 0.875rem;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 2px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .associate-id {
+            font-size: 0.75rem;
+            color: #666;
+            margin-bottom: 4px;
+        }
+
+        .module-info {
+            font-size: 0.75rem;
+            color: #666;
+            font-weight: 500;
+            margin-bottom: 8px;
+            line-height: 1.2;
+        }
+
+        .progress-section {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        .progress-bar {
+            height: 6px;
+            background: #e9ecef;
+            border-radius: 3px;
+            overflow: hidden;
+            margin-bottom: 8px;
+        }
+
+        .progress-fill {
+            height: 100%;
+            border-radius: 3px;
+            transition: width 0.5s ease;
+        }
+
+        .progress-green { background: #28a745; }
+        .progress-red { background: #dc3545; }
+
+        .stats-compact {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.75rem;
+        }
+
+        .stat-item {
+            text-align: center;
+            flex: 1;
+        }
+
+        .stat-number {
+            font-weight: 700;
+            color: #333;
+            font-size: 0.875rem;
+        }
+
+        .stat-label {
+            color: #666;
+            font-size: 0.625rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-top: 2px;
+        }
+
+        .help-timer {
+            position: absolute;
+            top: 8px;
+            right: 8px;
+            background: #fff3cd;
+            color: #856404;
+            padding: 4px 8px;
+            border-radius: 12px;
+            font-size: 0.7rem;
+            font-weight: 600;
+            border: 1px solid #ffeaa7;
+        }
+
+        .issue-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.5);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+
+        .modal-content {
+            background: white;
+            padding: 2rem;
+            border-radius: 12px;
+            min-width: 400px;
+            max-width: 500px;
+            min-height: 300px;
+            max-height: 80vh;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            overflow-y: auto;
+        }
+
+        .modal-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 1.5rem;
+        }
+
+        .modal-avatar {
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #ff9900, #ff6600);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+        }
+
+        .modal-info h3 {
+            margin: 0;
+            font-size: 1.25rem;
+            color: #333;
+        }
+
+        .modal-info p {
+            margin: 4px 0 0 0;
+            color: #666;
+            font-size: 0.875rem;
+        }
+
+        .issue-options {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-bottom: 1.5rem;
+        }
+
+        .issue-option {
+            padding: 16px;
+            border: 2px solid #e9ecef;
+            border-radius: 8px;
+            background: white;
+            cursor: pointer;
+            text-align: center;
+            transition: all 0.2s ease;
+            font-size: 0.875rem;
+            font-weight: 500;
+            line-height: 1.2;
+        }
+
+        .issue-option:hover {
+            border-color: #ff9900;
+            background: #fff5e6;
+        }
+
+        .issue-option.selected {
+            border-color: #ff9900;
+            background: #ff9900;
+            color: white;
+        }
+
+        .issue-option small {
+            font-size: 0.75rem;
+            font-weight: 400;
+            opacity: 0.8;
+        }
+
+        .issue-option.selected small {
+            opacity: 0.9;
+        }
+
+        .issue-icon {
+            font-size: 1.5rem;
+            margin-bottom: 8px;
+            display: block;
+        }
+
+        .modal-actions {
+            display: flex;
+            gap: 12px;
+            justify-content: flex-end;
+        }
+
+        .btn-cancel {
+            background: #6c757d;
+            color: white;
+            border: none;
+            padding: 8px 20px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 500;
+        }
+
+        .btn-resolve {
+            background: #28a745;
+            color: white;
+            border: none;
+            padding: 8px 20px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 500;
+        }
+
+        .btn-resolve:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+
+        .summary-bar {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: #232f3e;
+            color: white;
+            padding: 12px 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 0.875rem;
+            min-height: 44px;
+            max-height: 60px;
+        }
+
+        .summary-stats {
+            display: flex;
+            gap: 24px;
+        }
+
+        .summary-stat {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .summary-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 8px;
+        }
+
+        .btn {
+            padding: 6px 16px;
+            border: none;
+            border-radius: 4px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-size: 0.875rem;
+        }
+
+        .btn-primary {
+            background: #ff9900;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #e68a00;
+        }
+
+        .btn-secondary {
+            background: #6c757d;
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            background: #545b62;
+        }
+
+        /* Responsive constraints */
+        @media (max-width: 800px) {
+            body {
+                min-width: 800px;
+                overflow-x: auto;
+            }
+            
+            .dashboard-content {
+                min-width: 800px;
+                padding: 12px;
+            }
+            
+            .associates-grid {
+                min-width: 776px;
+            }
+            
+            .associate-card {
+                min-width: 140px;
+                min-height: 180px;
+            }
+        }
+
+        @media (min-width: 1600px) {
+            body {
+                max-width: 1600px;
+            }
+            
+            .dashboard-content {
+                max-width: 1600px;
+            }
+            
+            .associate-card {
+                max-width: 280px;
+                max-height: 350px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header class="header">
+        <h1>
+            <div class="amazon-logo">ATA</div>
+            InSync Dashboard
+        </h1>
+    </header>
+
+    <div class="dashboard-content">
+        <div class="associates-grid">
+            <!-- Row 1 - Help Requested associates come first -->
+            <div class="associate-card help-requested" onclick="showIssueModal('SW', 'Sarah Wilson', 'AA-9012', '7m 23s')">
+                <div class="help-timer">7m 23s</div>
+                <div class="associate-header">
+                    <div class="avatar">
+                        <div class="avatar-placeholder">SW</div>
+                        <div class="status-dot status-offline"></div>
+                    </div>
+                    <div class="associate-info">
+                        <div class="associate-name">Sarah Wilson</div>
+                        <div class="associate-id">AA-9012</div>
+                    </div>
+                </div>
+                <div class="module-info">M1 Introduction<br>Onboarding</div>
+                <div class="progress-section">
+                    <div class="progress-bar">
+                        <div class="progress-fill progress-red" style="width: 5%"></div>
+                    </div>
+                    <div class="stats-compact">
+                        <div class="stat-item">
+                            <div class="stat-number">2/35</div>
+                            <div class="stat-label">Items</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-number">15m</div>
+                            <div class="stat-label">Time</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="associate-card help-requested" onclick="showIssueModal('MD', 'Mike Davis', 'AA-1923', '3m 45s')">
+                <div class="help-timer">3m 45s</div>
+                <div class="associate-header">
+                    <div class="avatar">
+                        <div class="avatar-placeholder">MD</div>
+                        <div class="status-dot status-warning"></div>
+                    </div>
+                    <div class="associate-info">
+                        <div class="associate-name">Mike Davis</div>
+                        <div class="associate-id">AA-1923</div>
+                    </div>
+                </div>
+                <div class="module-info">M5 Start Work<br>Pick Training</div>
+                <div class="progress-section">
+                    <div class="progress-bar">
+                        <div class="progress-fill progress-red" style="width: 34%"></div>
+                    </div>
+                    <div class="stats-compact">
+                        <div class="stat-item">
+                            <div class="stat-number">12/35</div>
+                            <div class="stat-label">Items</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-number">52m</div>
+                            <div class="stat-label">Time</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="associate-card help-requested" onclick="showIssueModal('AL', 'Amy Lopez', 'AA-3456', '12m 8s')">
+                <div class="help-timer">12m 8s</div>
+                <div class="associate-header">
+                    <div class="avatar">
+                        <div class="avatar-placeholder">AL</div>
+                        <div class="status-dot status-warning"></div>
+                    </div>
+                    <div class="associate-info">
+                        <div class="associate-name">Amy Lopez</div>
+                        <div class="associate-id">AA-3456</div>
+                    </div>
+                </div>
+                <div class="module-info">M1 Workstation<br>Safety Training</div>
+                <div class="progress-section">
+                    <div class="progress-bar">
+                        <div class="progress-fill progress-red" style="width: 23%"></div>
+                    </div>
+                    <div class="stats-compact">
+                        <div class="stat-item">
+                            <div class="stat-number">8/35</div>
+                            <div class="stat-label">Items</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-number">38m</div>
+                            <div class="stat-label">Time</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- On Track associates fill remaining positions -->
+            <div class="associate-card on-track">
+                <div class="associate-header">
+                    <div class="avatar">
+                        <div class="avatar-placeholder">RJ</div>
+                        <div class="status-dot status-online"></div>
+                    </div>
+                    <div class="associate-info">
+                        <div class="associate-name">Robert Johnson</div>
+                        <div class="associate-id">AA-7890</div>
+                    </div>
+                </div>
+                <div class="module-info">M5 Start Work<br>Pack Training</div>
+                <div class="progress-section">
+                    <div class="progress-bar">
+                        <div class="progress-fill progress-green" style="width: 80%"></div>
+                    </div>
+                    <div class="stats-compact">
+                        <div class="stat-item">
+                            <div class="stat-number">28/35</div>
+                            <div class="stat-label">Items</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-number">41m</div>
+                            <div class="stat-label">Time</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="associate-card on-track">
+                <div class="associate-header">
+                    <div class="avatar">
+                        <div class="avatar-placeholder">TC</div>
+                        <div class="status-dot status-online"></div>
+                    </div>
+                    <div class="associate-info">
+                        <div class="associate-name">Tom Chen</div>
+                        <div class="associate-id">AA-5678</div>
+                    </div>
+                </div>
+                <div class="module-info">M5 Start Work<br>Receive Training</div>
+                <div class="progress-section">
+                    <div class="progress-bar">
+                        <div class="progress-fill progress-green" style="width: 75%"></div>
+                    </div>
+                    <div class="stats-compact">
+                        <div class="stat-item">
+                            <div class="stat-number">26/35</div>
+                            <div class="stat-label">Items</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-number">39m</div>
+                            <div class="stat-label">Time</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Row 2 -->
+            <div class="associate-card on-track">
+                <div class="associate-header">
+                    <div class="avatar">
+                        <div class="avatar-placeholder">JS</div>
+                        <div class="status-dot status-online"></div>
+                    </div>
+                    <div class="associate-info">
+                        <div class="associate-name">Jessica Smith</div>
+                        <div class="associate-id">AA-2847</div>
+                    </div>
+                </div>
+                <div class="module-info">M5 Start Work<br>Stow Training</div>
+                <div class="progress-section">
+                    <div class="progress-bar">
+                        <div class="progress-fill progress-green" style="width: 87%"></div>
+                    </div>
+                    <div class="stats-compact">
+                        <div class="stat-item">
+                            <div class="stat-number">31/35</div>
+                            <div class="stat-label">Items</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-number">43m</div>
+                            <div class="stat-label">Time</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="associate-card on-track">
+                <div class="associate-header">
+                    <div class="avatar">
+                        <div class="avatar-placeholder">KB</div>
+                        <div class="status-dot status-online"></div>
+                    </div>
+                    <div class="associate-info">
+                        <div class="associate-name">Kevin Brown</div>
+                        <div class="associate-id">AA-3344</div>
+                    </div>
+                </div>
+                <div class="module-info">M3 Systems<br>WMS Training</div>
+                <div class="progress-section">
+                    <div class="progress-bar">
+                        <div class="progress-fill progress-green" style="width: 45%"></div>
+                    </div>
+                    <div class="stats-compact">
+                        <div class="stat-item">
+                            <div class="stat-number">16/35</div>
+                            <div class="stat-label">Items</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-number">67m</div>
+                            <div class="stat-label">Time</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="associate-card on-track">
+                <div class="associate-header">
+                    <div class="avatar">
+                        <div class="avatar-placeholder">LG</div>
+                        <div class="status-dot status-online"></div>
+                    </div>
+                    <div class="associate-info">
+                        <div class="associate-name">Lisa Garcia</div>
+                        <div class="associate-id">AA-7766</div>
+                    </div>
+                </div>
+                <div class="module-info">M2 Equipment<br>Scanner Training</div>
+                <div class="progress-section">
+                    <div class="progress-bar">
+                        <div class="progress-fill progress-green" style="width: 29%"></div>
+                    </div>
+                    <div class="stats-compact">
+                        <div class="stat-item">
+                            <div class="stat-number">10/35</div>
+                            <div class="stat-label">Items</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-number">44m</div>
+                            <div class="stat-label">Time</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="associate-card on-track">
+                <div class="associate-header">
+                    <div class="avatar">
+                        <div class="avatar-placeholder">DM</div>
+                        <div class="status-dot status-online"></div>
+                    </div>
+                    <div class="associate-info">
+                        <div class="associate-name">David Miller</div>
+                        <div class="associate-id">AA-8899</div>
+                    </div>
+                </div>
+                <div class="module-info">M4 Process<br>Quality Training</div>
+                <div class="progress-section">
+                    <div class="progress-bar">
+                        <div class="progress-fill progress-green" style="width: 51%"></div>
+                    </div>
+                    <div class="stats-compact">
+                        <div class="stat-item">
+                            <div class="stat-number">18/35</div>
+                            <div class="stat-label">Items</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-number">58m</div>
+                            <div class="stat-label">Time</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="associate-card on-track">
+                <div class="associate-header">
+                    <div class="avatar">
+                        <div class="avatar-placeholder">EW</div>
+                        <div class="status-dot status-online"></div>
+                    </div>
+                    <div class="associate-info">
+                        <div class="associate-name">Emily White</div>
+                        <div class="associate-id">AA-1122</div>
+                    </div>
+                </div>
+                <div class="module-info">M5 Start Work<br>Ship Training</div>
+                <div class="progress-section">
+                    <div class="progress-bar">
+                        <div class="progress-fill progress-green" style="width: 92%"></div>
+                    </div>
+                    <div class="stats-compact">
+                        <div class="stat-item">
+                            <div class="stat-number">32/35</div>
+                            <div class="stat-label">Items</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-number">35m</div>
+                            <div class="stat-label">Time</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="summary-bar">
+        <div class="summary-stats">
+            <div class="summary-stat">
+                <div class="summary-dot" style="background: #28a745;"></div>
+                <span>On Track: 7</span>
+            </div>
+            <div class="summary-stat">
+                <div class="summary-dot" style="background: #dc3545;"></div>
+                <span>Help Requested: 3</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Issue Resolution Modal -->
+    <div class="issue-modal" id="issueModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div class="modal-avatar" id="modalAvatar"></div>
+                <div class="modal-info">
+                    <h3 id="modalName"></h3>
+                    <p id="modalId"></p>
+                    <p>Help requested <span id="modalTimer"></span> ago</p>
+                </div>
+            </div>
+            
+            <h4 style="margin-bottom: 16px; color: #333;">What was the issue?</h4>
+            
+            <div class="issue-options">
+                <div class="issue-option" data-issue="question">
+                    <div><strong>Question</strong></div>
+                </div>
+                <div class="issue-option" data-issue="no-work">
+                    <div><strong>No Work</strong></div>
+                </div>
+                <div class="issue-option" data-issue="technical">
+                    <div><strong>Tech Issue</strong><br><small>(IT/System)</small></div>
+                </div>
+                <div class="issue-option" data-issue="training">
+                    <div><strong>Training Issue</strong><br><small>(In-App)</small></div>
+                </div>
+            </div>
+            
+            <div class="modal-actions">
+                <button class="btn-cancel" onclick="closeModal()">Cancel</button>
+                <button class="btn-resolve" id="resolveBtn" onclick="resolveIssue()" disabled>Mark Resolved</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentAssociate = null;
+        let selectedIssue = null;
+
+        // Show issue resolution modal
+        function showIssueModal(initials, name, id, timer) {
+            currentAssociate = { initials, name, id, timer };
+            document.getElementById('modalAvatar').textContent = initials;
+            document.getElementById('modalName').textContent = name;
+            document.getElementById('modalId').textContent = id;
+            document.getElementById('modalTimer').textContent = timer;
+            document.getElementById('issueModal').style.display = 'flex';
+            selectedIssue = null;
+            document.getElementById('resolveBtn').disabled = true;
+            
+            // Reset all options
+            document.querySelectorAll('.issue-option').forEach(option => {
+                option.classList.remove('selected');
+            });
+        }
+
+        // Close modal
+        function closeModal() {
+            document.getElementById('issueModal').style.display = 'none';
+            currentAssociate = null;
+            selectedIssue = null;
+        }
+
+        // Handle issue selection
+        document.querySelectorAll('.issue-option').forEach(option => {
+            option.addEventListener('click', function() {
+                // Remove previous selection
+                document.querySelectorAll('.issue-option').forEach(opt => {
+                    opt.classList.remove('selected');
+                });
+                
+                // Select current option
+                this.classList.add('selected');
+                selectedIssue = this.dataset.issue;
+                document.getElementById('resolveBtn').disabled = false;
+            });
+        });
+
+        // Resolve the issue
+        function resolveIssue() {
+            if (!currentAssociate || !selectedIssue) return;
+            
+            // Find the associate card and convert to green
+            const grid = document.querySelector('.associates-grid');
+            const cards = document.querySelectorAll('.associate-card');
+            let cardToMove = null;
+            
+            cards.forEach(card => {
+                const nameElement = card.querySelector('.associate-name');
+                if (nameElement && nameElement.textContent === currentAssociate.name) {
+                    cardToMove = card;
+                    
+                    // Change from help-requested to on-track
+                    card.classList.remove('help-requested');
+                    card.classList.add('on-track');
+                    
+                    // Remove timer and onclick
+                    const timer = card.querySelector('.help-timer');
+                    if (timer) timer.remove();
+                    card.removeAttribute('onclick');
+                    
+                    // Change progress bar to green
+                    const progressFill = card.querySelector('.progress-fill');
+                    if (progressFill) {
+                        progressFill.classList.remove('progress-red');
+                        progressFill.classList.add('progress-green');
+                    }
+                    
+                    // Update status dot to online
+                    const statusDot = card.querySelector('.status-dot');
+                    if (statusDot) {
+                        statusDot.classList.remove('status-warning', 'status-offline');
+                        statusDot.classList.add('status-online');
+                    }
+                }
+            });
+            
+            // Move the resolved card to position 10 (last position)
+            if (cardToMove) {
+                // Remove the card from its current position
+                cardToMove.remove();
+                // Append it to the end of the grid (position 10)
+                grid.appendChild(cardToMove);
+            }
+            
+            // Update summary counts
+            const helpRequestedStat = document.querySelector('.summary-stats .summary-stat:last-child span');
+            const onTrackStat = document.querySelector('.summary-stats .summary-stat:first-child span');
+            
+            if (helpRequestedStat && onTrackStat) {
+                const currentHelp = parseInt(helpRequestedStat.textContent.match(/\d+/)[0]);
+                const currentOnTrack = parseInt(onTrackStat.textContent.match(/\d+/)[0]);
+                
+                helpRequestedStat.textContent = `Help Requested: ${currentHelp - 1}`;
+                onTrackStat.textContent = `On Track: ${currentOnTrack + 1}`;
+            }
+            
+            // Log the resolution (in real system, this would be sent to backend)
+            console.log(`Issue resolved for ${currentAssociate.name} (${currentAssociate.id}): ${selectedIssue}`);
+            
+            closeModal();
+        }
+
+        // Update help timers
+        function updateHelpTimers() {
+            const timers = document.querySelectorAll('.help-timer');
+            timers.forEach(timer => {
+                const currentTime = timer.textContent;
+                const parts = currentTime.split(/[ms]/);
+                let minutes = parseInt(parts[0]) || 0;
+                let seconds = parseInt(parts[1]) || 0;
+                
+                seconds += 1;
+                if (seconds >= 60) {
+                    seconds = 0;
+                    minutes += 1;
+                }
+                
+                timer.textContent = `${minutes}m ${seconds}s`;
+            });
+        }
+
+        // Initialize
+        setInterval(updateHelpTimers, 1000); // Update help timers every second
+
+        // Animate progress bars on load
+        window.addEventListener('load', () => {
+            setTimeout(() => {
+                document.querySelectorAll('.progress-fill').forEach(bar => {
+                    const width = bar.style.width;
+                    bar.style.width = '0%';
+                    setTimeout(() => {
+                        bar.style.width = width;
+                    }, 100);
+                });
+            }, 300);
+        });
+
+        // Close modal when clicking outside
+        document.getElementById('issueModal').addEventListener('click', function(e) {
+            if (e.target === this) {
+                closeModal();
+            }
+        });
+    </script>
+</body>
+</html>
